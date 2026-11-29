@@ -22,30 +22,43 @@ create table if not exists public.profiles (
 -- Enable RLS on profiles
 alter table public.profiles enable row level security;
 
--- Profiles Policies
+-- ==============================================================================
+-- HELPER FUNCTION: public.get_my_role()
+-- Checks user role with SECURITY DEFINER to bypass RLS and prevent infinite recursion
+-- ==============================================================================
+create or replace function public.get_my_role()
+returns text
+language sql
+security definer
+set search_path = public
+stable
+as $$
+  select role from public.profiles where id = auth.uid();
+$$;
+
+-- Clean existing policies on profiles
 drop policy if exists "Users can read their own profile" on public.profiles;
-create policy "Users can read their own profile"
-  on public.profiles for select
-  to authenticated
-  using (id = auth.uid());
-
+drop policy if exists "Users can read own profile" on public.profiles;
 drop policy if exists "Staff can view all profiles" on public.profiles;
-create policy "Staff can view all profiles"
+drop policy if exists "Users can update their own profile" on public.profiles;
+drop policy if exists "Users can update own profile" on public.profiles;
+drop policy if exists "Users can insert own profile" on public.profiles;
+
+-- Create clean, non-recursive policies for profiles
+create policy "Users can read own profile"
   on public.profiles for select
   to authenticated
-  using (
-    exists (
-      select 1 from public.profiles p
-      where p.id = auth.uid() and p.role = 'staff'
-    )
-  );
+  using (auth.uid() = id or public.get_my_role() = 'staff');
 
-drop policy if exists "Users can update their own profile" on public.profiles;
-create policy "Users can update their own profile"
+create policy "Users can insert own profile"
+  on public.profiles for insert
+  to authenticated
+  with check (auth.uid() = id);
+
+create policy "Users can update own profile"
   on public.profiles for update
   to authenticated
-  using (id = auth.uid())
-  with check (id = auth.uid());
+  using (auth.uid() = id);
 
 -- Trigger to auto-create profile upon auth.users signup
 create or replace function public.handle_new_user()
@@ -136,67 +149,32 @@ create trigger on_notices_updated
 -- Enable RLS on notices
 alter table public.notices enable row level security;
 
--- Notices Policies:
--- 1. Students can only read 'published' notices; Staff can view all notices (drafts, published, archived)
+-- Notices Policies (using non-recursive get_my_role())
 drop policy if exists "Students can read published notices and staff can read all notices" on public.notices;
-create policy "Students can read published notices and staff can read all notices"
+drop policy if exists "Staff can read all notices" on public.notices;
+create policy "Staff can read all notices"
   on public.notices for select
   to authenticated
-  using (
-    status = 'published'
-    or exists (
-      select 1 from public.profiles
-      where profiles.id = auth.uid()
-        and profiles.role = 'staff'
-    )
-  );
+  using (status = 'published' or public.get_my_role() = 'staff');
 
--- 2. Only staff can create notices
 drop policy if exists "Staff can create notices" on public.notices;
-create policy "Staff can create notices"
+drop policy if exists "Staff can insert notices" on public.notices;
+create policy "Staff can insert notices"
   on public.notices for insert
   to authenticated
-  with check (
-    created_by = auth.uid()
-    and exists (
-      select 1 from public.profiles
-      where profiles.id = auth.uid()
-        and profiles.role = 'staff'
-    )
-  );
+  with check (public.get_my_role() = 'staff');
 
--- 3. Only staff can update notices
 drop policy if exists "Staff can update notices" on public.notices;
 create policy "Staff can update notices"
   on public.notices for update
   to authenticated
-  using (
-    exists (
-      select 1 from public.profiles
-      where profiles.id = auth.uid()
-        and profiles.role = 'staff'
-    )
-  )
-  with check (
-    exists (
-      select 1 from public.profiles
-      where profiles.id = auth.uid()
-        and profiles.role = 'staff'
-    )
-  );
+  using (public.get_my_role() = 'staff');
 
--- 4. Only staff can delete notices
 drop policy if exists "Staff can delete notices" on public.notices;
 create policy "Staff can delete notices"
   on public.notices for delete
   to authenticated
-  using (
-    exists (
-      select 1 from public.profiles
-      where profiles.id = auth.uid()
-        and profiles.role = 'staff'
-    )
-  );
+  using (public.get_my_role() = 'staff');
 
 -- ==============================================================================
 -- STORAGE BUCKET: notice-attachments
@@ -229,18 +207,14 @@ create policy "Public can view notice attachments"
   to public
   using (bucket_id = 'notice-attachments');
 
--- 2. Only staff can upload notice attachments
+-- 2. Only staff can upload notice attachments (using non-recursive get_my_role())
 drop policy if exists "Staff can upload notice attachments" on storage.objects;
 create policy "Staff can upload notice attachments"
   on storage.objects for insert
   to authenticated
   with check (
     bucket_id = 'notice-attachments'
-    and exists (
-      select 1 from public.profiles
-      where profiles.id = auth.uid()
-        and profiles.role = 'staff'
-    )
+    and public.get_my_role() = 'staff'
   );
 
 -- 3. Only staff can update notice attachments
@@ -250,19 +224,7 @@ create policy "Staff can update notice attachments"
   to authenticated
   using (
     bucket_id = 'notice-attachments'
-    and exists (
-      select 1 from public.profiles
-      where profiles.id = auth.uid()
-        and profiles.role = 'staff'
-    )
-  )
-  with check (
-    bucket_id = 'notice-attachments'
-    and exists (
-      select 1 from public.profiles
-      where profiles.id = auth.uid()
-        and profiles.role = 'staff'
-    )
+    and public.get_my_role() = 'staff'
   );
 
 -- 4. Only staff can delete notice attachments
@@ -272,9 +234,5 @@ create policy "Staff can delete notice attachments"
   to authenticated
   using (
     bucket_id = 'notice-attachments'
-    and exists (
-      select 1 from public.profiles
-      where profiles.id = auth.uid()
-        and profiles.role = 'staff'
-    )
+    and public.get_my_role() = 'staff'
   );
