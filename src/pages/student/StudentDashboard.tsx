@@ -1,6 +1,7 @@
 /**
  * NoticeHub - Student Notice Board
  * Assigned Module: Ponnanna (Notice Feed & Consumer Experience Lead)
+ * Shared UI Integration: Niranjan (UI/Layout Lead)
  * Theme: Warm Ivory (#F5EFE4), Mocha Brown (#6F4E37), Champagne Gold (#C9A66B), Pista Green (#A8BFA0)
  */
 
@@ -13,6 +14,7 @@ import {
   Layers,
   Search,
 } from 'lucide-react'
+import { EmptyState, PageHeader } from '../../components/common'
 import { useAuth } from '../../context/AuthContext'
 
 export default function StudentDashboard() {
@@ -20,29 +22,28 @@ export default function StudentDashboard() {
   const studentName = profile?.full_name ?? (user?.user_metadata?.full_name as string) ?? 'Student'
 
   return (
-    <section className="mx-auto max-w-7xl px-5 py-8 sm:px-8 sm:py-12 bg-warm-ivory">
+    <section className="mx-auto max-w-7xl bg-warm-ivory px-4 py-6 sm:px-6 sm:py-8 lg:px-8 lg:py-10">
       {/* Header Banner */}
-      <div className="border-b border-beige pb-8">
-        <div className="flex items-center gap-2">
+      <PageHeader
+        badge={
           <span className="inline-flex items-center gap-1.5 rounded-full border border-pista bg-soft-sage px-3 py-1 text-xs font-semibold uppercase tracking-wider text-mocha">
-            <GraduationCap size={14} className="text-mocha" />
+            <GraduationCap size={14} className="text-mocha" aria-hidden="true" />
             Student Notice Feed
           </span>
-        </div>
-        <h1 className="mt-3 font-serif text-3xl font-bold tracking-tight text-espresso sm:text-4xl">
-          Welcome back, {studentName}
-        </h1>
-        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-taupe">
-          Browse verified announcements, exam timetables, fee circulars, and departmental updates.
-        </p>
-      </div>
+        }
+        title={`Welcome back, ${studentName}`}
+        subtitle="Browse verified announcements, exam timetables, fee circulars, and departmental updates."
+      />
 
       {/* Filter & Search Bar Placeholder */}
-      <div className="mt-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div
+        id="notice-board"
+        className="mt-8 flex scroll-mt-20 flex-col gap-4 lg:flex-row lg:items-center lg:justify-between"
+      >
         {/* Category Pills */}
         <div className="flex flex-wrap items-center gap-2">
-          <span className="hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold text-taupe mr-1">
-            <Filter size={14} className="text-champagne" />
+          <span className="mr-1 hidden items-center gap-1.5 text-xs font-semibold text-taupe sm:inline-flex">
+            <Filter size={14} className="text-champagne" aria-hidden="true" />
             Filter:
           </span>
           <button
@@ -53,35 +54,36 @@ export default function StudentDashboard() {
           </button>
           <button
             type="button"
-            className="rounded-xl border border-beige bg-warm-ivory px-4 py-2 text-xs font-medium text-taupe hover:text-espresso hover:border-mocha/40 transition"
+            className="rounded-xl border border-beige bg-warm-ivory px-4 py-2 text-xs font-medium text-taupe transition hover:border-mocha/40 hover:text-espresso"
           >
             Academics
           </button>
           <button
             type="button"
-            className="rounded-xl border border-beige bg-warm-ivory px-4 py-2 text-xs font-medium text-taupe hover:text-espresso hover:border-mocha/40 transition"
+            className="rounded-xl border border-beige bg-warm-ivory px-4 py-2 text-xs font-medium text-taupe transition hover:border-mocha/40 hover:text-espresso"
           >
             Examinations
           </button>
           <button
             type="button"
-            className="rounded-xl border border-beige bg-warm-ivory px-4 py-2 text-xs font-medium text-taupe hover:text-espresso hover:border-mocha/40 transition"
+            className="rounded-xl border border-beige bg-warm-ivory px-4 py-2 text-xs font-medium text-taupe transition hover:border-mocha/40 hover:text-espresso"
           >
             Placements
           </button>
           <button
             type="button"
-            className="rounded-xl border border-beige bg-warm-ivory px-4 py-2 text-xs font-medium text-taupe hover:text-espresso hover:border-mocha/40 transition"
+            className="rounded-xl border border-beige bg-warm-ivory px-4 py-2 text-xs font-medium text-taupe transition hover:border-mocha/40 hover:text-espresso"
           >
             Events &amp; Sports
           </button>
         </div>
 
         {/* Search Input Placeholder */}
-        <div className="relative w-full sm:w-72">
+        <div className="relative w-full lg:w-72">
           <Search
             size={16}
             className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-taupe"
+            aria-hidden="true"
           />
           <input
             type="text"
@@ -93,33 +95,27 @@ export default function StudentDashboard() {
       </div>
 
       {/* Feed Placeholder (Ready for Ponnanna) */}
-      <div className="mt-8 rounded-3xl border-2 border-dashed border-beige bg-soft-sage/30 p-10 text-center sm:p-16">
-        <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-warm-ivory text-champagne shadow-sm">
-          <BellRing size={26} aria-hidden="true" />
-        </span>
-        <h2 className="mt-4 font-serif text-xl font-bold text-espresso">
-          Student Notice Board is Live
-        </h2>
-        <p className="mx-auto mt-2 max-w-lg text-sm leading-relaxed text-taupe">
-          This module is assigned to <strong>Ponnanna</strong>. As faculty publish notices to Supabase,
-          they will automatically be queried here with category filters, PDF attachment downloads, and
-          timestamp sorting.
-        </p>
-
-        <div className="mt-8 inline-flex flex-wrap items-center justify-center gap-3 text-xs text-taupe">
-          <span className="inline-flex items-center gap-1.5 rounded-lg border border-beige bg-warm-ivory px-3 py-1.5 font-medium text-espresso">
-            <BookOpen size={14} className="text-champagne" />
-            Query: <code className="text-mocha">status = &apos;published&apos;</code>
-          </span>
-          <span className="inline-flex items-center gap-1.5 rounded-lg border border-beige bg-warm-ivory px-3 py-1.5 font-medium text-espresso">
-            <Calendar size={14} className="text-pista" />
-            Sort: <code className="text-mocha">created_at DESC</code>
-          </span>
-          <span className="inline-flex items-center gap-1.5 rounded-lg border border-beige bg-warm-ivory px-3 py-1.5 font-medium text-espresso">
-            <Layers size={14} className="text-champagne" />
-            RLS: Student Read Policy Active
-          </span>
-        </div>
+      <div id="notice-archive" className="mt-8 scroll-mt-20">
+        <EmptyState
+          icon={<BellRing size={26} aria-hidden="true" />}
+          title="Student Notice Board is Live"
+          description="This module is assigned to Ponnanna. As faculty publish notices to Supabase, they will automatically be queried here with category filters, PDF attachment downloads, and timestamp sorting."
+        >
+          <div className="inline-flex flex-wrap items-center justify-center gap-3 text-xs text-taupe">
+            <span className="inline-flex items-center gap-1.5 rounded-lg border border-beige bg-warm-ivory px-3 py-1.5 font-medium text-espresso">
+              <BookOpen size={14} className="text-champagne" aria-hidden="true" />
+              Query: <code className="text-mocha">status = &apos;published&apos;</code>
+            </span>
+            <span className="inline-flex items-center gap-1.5 rounded-lg border border-beige bg-warm-ivory px-3 py-1.5 font-medium text-espresso">
+              <Calendar size={14} className="text-pista" aria-hidden="true" />
+              Sort: <code className="text-mocha">created_at DESC</code>
+            </span>
+            <span className="inline-flex items-center gap-1.5 rounded-lg border border-beige bg-warm-ivory px-3 py-1.5 font-medium text-espresso">
+              <Layers size={14} className="text-champagne" aria-hidden="true" />
+              RLS: Student Read Policy Active
+            </span>
+          </div>
+        </EmptyState>
       </div>
     </section>
   )
